@@ -1,0 +1,16 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Terraform: commit the .tf files and .terraform.lock.hcl, never the state or the provider downloads
+.terraform/
+*.tfstate
+*.tfstate.*
+terraform/build/
+terraform/terraform.tfvars
+
+# Local data and outputs
+novels/
+cache_timing.csv
