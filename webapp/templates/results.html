@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}Results{% endblock %}
+{% block content %}
+<h1>Results for {{ summary.files }} file(s)</h1>
+
+<div class="box">
+  <b>Mode:</b> {{ summary.mode }} &nbsp; <b>Errors:</b> {{ summary.errors }}<br>
+  <b>Total (wall-clock) time:</b> {{ summary.wall_ms }} ms &nbsp;
+  <b>Sum of the individual request times:</b> {{ summary.sum_ms }} ms
+  {% if summary.mode == "parallel" and summary.overlap %}
+    &nbsp; <b>Overlap factor:</b> {{ summary.overlap }}x (how many requests were in flight at once, on average)
+  {% endif %}
+</div>
+
+<table>
+  <tr><th>File</th><th>Server time (ms)</th><th>Round trip (ms)</th>
+      <th>Words</th><th>Sentences</th><th>Mean length</th><th>Median</th><th>Std dev</th></tr>
+  {% for r in results %}
+    {% if r.result %}
+      {% set res = r.result.results %}
+      <tr>
+        <td>{{ r.filename }}</td>
+        <td>{{ r.result.server_ms }}</td>
+        <td>{{ r.round_trip_ms }}</td>
+        <td>{{ res.word_frequency.total_words if res.word_frequency else "-" }}</td>
+        <td>{{ res.sentence_lengths.count if res.sentence_lengths else "-" }}</td>
+        <td>{{ res.sentence_lengths.mean if res.sentence_lengths else "-" }}</td>
+        <td>{{ res.sentence_lengths.median if res.sentence_lengths else "-" }}</td>
+        <td>{{ res.sentence_lengths.stdev if res.sentence_lengths else "-" }}</td>
+      </tr>
+    {% else %}
+      <tr><td>{{ r.filename }}</td><td colspan="7" class="error">Failed: {{ r.error }}</td></tr>
+    {% endif %}
+  {% endfor %}
+</table>
+
+{% if chart %}
+<h2>Mean sentence length by file</h2>
+<div class="chart"><canvas id="lengthChart"></canvas></div>
+<script>
+  const chartData = {{ chart | tojson }};
+  new Chart(document.getElementById("lengthChart"), {
+    type: "bar",
+    data: { labels: chartData.map(d => d.label),
+            datasets: [{ label: "Mean words per sentence", data: chartData.map(d => d.mean) }] },
+    options: { indexAxis: "y" }
+  });
+</script>
+{% endif %}
+
+<h2>Details</h2>
+{% for r in results if r.result %}
+  {% set res = r.result.results %}
+  <details>
+    <summary><b>{{ r.filename }}</b> ({{ r.result.size_bytes }} bytes)</summary>
+    {% if res.word_frequency %}
+      <p><b>Top 50 words:</b>
+      {% for item in res.word_frequency.top_words %}{{ item.word }} ({{ item.count }}){{ ", " if not loop.last }}{% endfor %}</p>
+    {% endif %}
+    {% if res.sentence_starts %}
+      <p><b>Top 30 sentence starts:</b>
+      {% for item in res.sentence_starts %}{{ item.word }} ({{ item.count }}){{ ", " if not loop.last }}{% endfor %}</p>
+    {% endif %}
+    {% if res.sentence_lengths %}
+      <p><b>Sentence lengths:</b> {{ res.sentence_lengths.count }} sentences, mean {{ res.sentence_lengths.mean }},
+        median {{ res.sentence_lengths.median }}, standard deviation {{ res.sentence_lengths.stdev }},
+        shortest {{ res.sentence_lengths.min }}, longest {{ res.sentence_lengths.max }} words</p>
+    {% endif %}
+  </details>
+{% endfor %}
+
+<p><a href="{{ url_for('index') }}">Analyse more files</a></p>
+{% endblock %}

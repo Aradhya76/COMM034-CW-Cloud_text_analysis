@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Analyse files{% endblock %}
+{% block content %}
+<h1>Cloud text analysis</h1>
+{% if not configured %}<p class="error">ANALYSE_URL is not set, so files cannot be analysed yet.</p>{% endif %}
+{% if error %}<p class="error">{{ error }}</p>{% endif %}
+
+<form method="post" action="{{ url_for('analyse') }}" enctype="multipart/form-data">
+  <p><label>Text files (choose one or many):<br>
+    <input type="file" name="files" accept=".txt,text/plain" multiple required></label></p>
+  <p>Name files <code>Author - Title.txt</code> to record the author (e.g. <code>Austen - Emma.txt</code>).</p>
+
+  <fieldset>
+    <legend>Analyses to run</legend>
+    {% for key, name in analysis_names.items() %}
+      <label><input type="checkbox" name="analyses" value="{{ key }}" checked> {{ name }}</label><br>
+    {% endfor %}
+  </fieldset>
+
+  <fieldset>
+    <legend>Processing</legend>
+    <label><input type="radio" name="mode" value="parallel" checked> Parallel (all files at once)</label><br>
+    <label><input type="radio" name="mode" value="sequential"> Sequential (one file at a time, for comparison)</label><br>
+  </fieldset>
+
+  <p><button type="submit">Analyse</button></p>
+</form>
+{% endblock %}
