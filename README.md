@@ -13,17 +13,17 @@ An event-driven, serverless text analysis service on Google Cloud (region `europ
 
 ## Tests
 ```
-cd functions/analyse && python3 -m unittest -v          # A1 algorithm tests
+cd functions/analyse && python3 -m unittest -v         
 cd ../.. && NOVELS_DIR=~/novels python3 -m unittest discover -s tests -v   # functions + web app (needs the requirements installed)
 ```
 
 ## Deploy with Terraform
 ```
 cd terraform
-cp terraform.tfvars.example terraform.tfvars   # then put your project ID in it
+cp terraform.tfvars.example terraform.tfvars   
 terraform init
 terraform apply
-terraform destroy                              # removes everything
+terraform destroy                              
 ```
 
 ## Cache timing evidence (A4)
