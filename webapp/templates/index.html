@@ -8,7 +8,7 @@
 <form method="post" action="{{ url_for('analyse') }}" enctype="multipart/form-data">
   <p><label>Text files (choose one or many):<br>
     <input type="file" name="files" accept=".txt,text/plain" multiple required></label></p>
-  <p>Name files <code>Author - Title.txt</code> to record the author (e.g. <code>Austen - Emma.txt</code>).</p>
+  <p>Name files <code>Author - Title.txt</code> to record the author.</p>
 
   <fieldset>
     <legend>Analyses to run</legend>
@@ -20,7 +20,8 @@
   <fieldset>
     <legend>Processing</legend>
     <label><input type="radio" name="mode" value="parallel" checked> Parallel (all files at once)</label><br>
-    <label><input type="radio" name="mode" value="sequential"> Sequential (one file at a time, for comparison)</label><br>
+    <label><input type="radio" name="mode" value="sequential"> Sequential (one file at a time)</label><br>
+    <label><input type="checkbox" name="use_cache" value="on" checked> Use the cache (untick to analyse all files without the cache)</label>
   </fieldset>
 
   <p><button type="submit">Analyse</button></p>

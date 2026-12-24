@@ -4,22 +4,26 @@
 <h1>Results for {{ summary.files }} file(s)</h1>
 
 <div class="box">
-  <b>Mode:</b> {{ summary.mode }} &nbsp; <b>Errors:</b> {{ summary.errors }}<br>
+  <b>Mode:</b> {{ summary.mode }} &nbsp; <b>Cache:</b> {{ summary.cache }} &nbsp;
+  <b>Cache hits:</b> {{ summary.hits }} &nbsp; <b>Analysed:</b> {{ summary.misses }} &nbsp; <b>Errors:</b> {{ summary.errors }}<br>
   <b>Total (wall-clock) time:</b> {{ summary.wall_ms }} ms &nbsp;
   <b>Sum of the individual request times:</b> {{ summary.sum_ms }} ms
-  {% if summary.mode == "parallel" and summary.overlap %}
-    &nbsp; <b>Overlap factor:</b> {{ summary.overlap }}x (how many requests were in flight at once, on average)
+  {% if summary.mode == "parallel" and summary.speedup %}
+    &nbsp; <b>Overlap factor:</b> {{ summary.speedup }}x (how many requests were in flight at once, on average)
   {% endif %}
 </div>
 
 <table>
-  <tr><th>File</th><th>Server time (ms)</th><th>Round trip (ms)</th>
+  <tr><th>File</th><th>Author</th><th>Cache</th><th>Server time (ms)</th><th>Round trip (ms)</th>
       <th>Words</th><th>Sentences</th><th>Mean length</th><th>Median</th><th>Std dev</th></tr>
   {% for r in results %}
     {% if r.result %}
       {% set res = r.result.results %}
       <tr>
-        <td>{{ r.filename }}</td>
+        <td>{{ r.filename }}{% if r.result.first_analysed_as and r.result.first_analysed_as != r.filename %}<br><small>same content as {{ r.result.first_analysed_as }}</small>{% endif %}</td>
+        <td>{{ r.result.author or "-" }}</td>
+        {% set status = r.result.cache or "no cache" %}
+        <td class="{{ status }}">{{ "cache hit" if status == "hit" else "analysed (" ~ status ~ ")" }}</td>
         <td>{{ r.result.server_ms }}</td>
         <td>{{ r.round_trip_ms }}</td>
         <td>{{ res.word_frequency.total_words if res.word_frequency else "-" }}</td>
@@ -29,7 +33,7 @@
         <td>{{ res.sentence_lengths.stdev if res.sentence_lengths else "-" }}</td>
       </tr>
     {% else %}
-      <tr><td>{{ r.filename }}</td><td colspan="7" class="error">Failed: {{ r.error }}</td></tr>
+      <tr><td>{{ r.filename }}</td><td colspan="9" class="error">Failed: {{ r.error }}</td></tr>
     {% endif %}
   {% endfor %}
 </table>
@@ -52,7 +56,8 @@
 {% for r in results if r.result %}
   {% set res = r.result.results %}
   <details>
-    <summary><b>{{ r.filename }}</b> ({{ r.result.size_bytes }} bytes)</summary>
+    <summary><b>{{ r.filename }}</b> ({{ r.result.size_bytes }} bytes{% if r.result.sha256 %}, SHA-256 {{ r.result.sha256[:12] }}...,
+      originally analysed in {{ r.result.original_analysis_ms }} ms{% endif %})</summary>
     {% if res.word_frequency %}
       <p><b>Top 50 words:</b>
       {% for item in res.word_frequency.top_words %}{{ item.word }} ({{ item.count }}){{ ", " if not loop.last }}{% endfor %}</p>

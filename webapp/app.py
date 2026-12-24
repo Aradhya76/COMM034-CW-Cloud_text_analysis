@@ -15,12 +15,18 @@ app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = 30 * 1024 * 1024
 
 
+def author_from_filename(filename):
+    stem = filename.rsplit(".", 1)[0]
+    return stem.split(" - ", 1)[0].strip() if " - " in stem else ""
+
+
 def call_analyse(job):
     started = time.perf_counter()
     try:
         response = requests.post(
             ANALYSE_URL,
-            params={"analyses": ",".join(job["analyses"]), "filename": job["filename"]},
+            params={"analyses": ",".join(job["analyses"]), "filename": job["filename"],
+                    "author": job["author"], "cache": job["cache"]},
             data=job["data"],
             headers={"Content-Type": "text/plain"},
             timeout=300,
@@ -45,11 +51,13 @@ def analyse():
         return render_template("index.html", analysis_names=ANALYSIS_NAMES, configured=bool(ANALYSE_URL),
                                error="Choose at least one analysis.")
     mode = "sequential" if request.form.get("mode") == "sequential" else "parallel"
+    cache = "on" if request.form.get("use_cache") else "off"
 
     jobs = []
     for upload in request.files.getlist("files"):
         if upload and upload.filename:
-            jobs.append({"filename": upload.filename, "data": upload.read(), "analyses": analyses})
+            jobs.append({"filename": upload.filename, "author": author_from_filename(upload.filename),
+                         "data": upload.read(), "analyses": analyses, "cache": cache})
     if not jobs:
         return render_template("index.html", analysis_names=ANALYSIS_NAMES, configured=bool(ANALYSE_URL),
                                error="Choose at least one .txt file.")
@@ -64,11 +72,13 @@ def analyse():
 
     ok = [r for r in results if r["result"]]
     summary = {
-        "mode": mode, "files": len(results), "wall_ms": wall_ms,
+        "mode": mode, "cache": cache, "files": len(results), "wall_ms": wall_ms,
         "sum_ms": sum(r["round_trip_ms"] for r in results),
+        "hits": sum(1 for r in ok if r["result"].get("cache") == "hit"),
+        "misses": sum(1 for r in ok if r["result"].get("cache") != "hit"),
         "errors": len(results) - len(ok),
     }
-    summary["overlap"] = round(summary["sum_ms"] / wall_ms, 2) if wall_ms else None
+    summary["speedup"] = round(summary["sum_ms"] / wall_ms, 2) if wall_ms else None
     chart = [{"label": r["filename"], "mean": r["result"]["results"]["sentence_lengths"]["mean"]}
              for r in ok if "sentence_lengths" in r["result"]["results"]]
     return render_template("results.html", results=results, summary=summary, analyses=analyses,
