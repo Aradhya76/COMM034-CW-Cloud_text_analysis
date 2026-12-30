@@ -2,10 +2,15 @@ import os
 import time
 from concurrent.futures import ThreadPoolExecutor
 
+import google.auth.transport.requests
+import google.oauth2.id_token
 import requests
-from flask import Flask, render_template, request
+from flask import Flask, redirect, render_template, request, url_for
+from google.cloud import bigquery
 
 ANALYSE_URL = os.environ.get("ANALYSE_URL", "")
+EXPORT_URL = os.environ.get("EXPORT_URL", "")
+DATASET = os.environ.get("BQ_DATASET", "text_analytics")
 MAX_PARALLEL = 20
 ANALYSIS_NAMES = {"words": "Word frequency (top 50)",
                   "starts": "Sentence start words (top 30)",
@@ -83,6 +88,51 @@ def analyse():
              for r in ok if "sentence_lengths" in r["result"]["results"]]
     return render_template("results.html", results=results, summary=summary, analyses=analyses,
                            analysis_names=ANALYSIS_NAMES, chart=chart)
+
+
+QUERIES = {
+    "cache": f"""
+        SELECT cache_status, COUNT(*) AS requests, ROUND(AVG(server_ms), 1) AS average_ms
+        FROM {DATASET}.requests
+        GROUP BY cache_status
+        ORDER BY average_ms""",
+    "authors": f"""
+        SELECT author, COUNT(*) AS books, SUM(total_words) AS words,
+               ROUND(SUM(total_words) / SUM(sentence_count), 2) AS words_per_sentence
+        FROM {DATASET}.files
+        GROUP BY author
+        ORDER BY words_per_sentence DESC""",
+    "words": f"""
+        SELECT word, SUM(frequency) AS total
+        FROM {DATASET}.words
+        WHERE list_name = 'top words'
+        GROUP BY word
+        ORDER BY total DESC
+        LIMIT 20""",
+    "runs": f"""
+        SELECT started_at, trigger, files_loaded, requests_loaded
+        FROM {DATASET}.pipeline_runs
+        ORDER BY started_at DESC
+        LIMIT 10""",
+}
+
+
+@app.route("/report")
+def report():
+    client = bigquery.Client()
+    data = {}
+    for name, sql in QUERIES.items():
+        data[name] = [dict(row) for row in client.query(sql).result()]
+    return render_template("report.html", data=data)
+
+
+@app.route("/pipeline", methods=["POST"])
+def run_pipeline():
+    token = google.oauth2.id_token.fetch_id_token(google.auth.transport.requests.Request(), EXPORT_URL)
+    response = requests.post(EXPORT_URL, json={"trigger": "manual"},
+                             headers={"Authorization": f"Bearer {token}"}, timeout=300)
+    response.raise_for_status()
+    return redirect(url_for("report"))
 
 
 if __name__ == "__main__":

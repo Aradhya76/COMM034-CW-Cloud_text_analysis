@@ -20,7 +20,7 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.6.3/dist/chart.umd.min.js"></script>
 </head>
 <body>
-  <nav><a href="{{ url_for('index') }}">Analyse files</a></nav>
+  <nav><a href="{{ url_for('index') }}">Analyse files</a><a href="{{ url_for('report') }}">Data warehouse report</a></nav>
   <hr>
   {% block content %}{% endblock %}
 </body>

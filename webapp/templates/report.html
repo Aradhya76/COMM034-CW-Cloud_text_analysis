@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Report{% endblock %}
+{% block content %}
+<h1>Data warehouse report</h1>
+
+<form method="post" action="{{ url_for('run_pipeline') }}">
+  <button type="submit">Run pipeline now</button>
+</form>
+
+<h2>1. Cache results</h2>
+<table>
+  <tr><th>Result</th><th>Requests</th><th>Average time (ms)</th></tr>
+  {% for row in data.cache %}
+  <tr><td>{{ row.cache_status }}</td><td>{{ row.requests }}</td><td>{{ row.average_ms }}</td></tr>
+  {% endfor %}
+</table>
+
+<h2>2. Sentence length by author</h2>
+<table>
+  <tr><th>Author</th><th>Books</th><th>Words</th><th>Words per sentence</th></tr>
+  {% for row in data.authors %}
+  <tr><td>{{ row.author }}</td><td>{{ row.books }}</td><td>{{ row.words }}</td><td>{{ row.words_per_sentence }}</td></tr>
+  {% endfor %}
+</table>
+<div class="chart"><canvas id="authorChart"></canvas></div>
+
+<h2>3. Most common words in all the books</h2>
+<div class="chart"><canvas id="wordChart"></canvas></div>
+
+<h2>4. Pipeline runs</h2>
+<table>
+  <tr><th>Started (UTC)</th><th>Started by</th><th>Files loaded</th><th>Requests loaded</th></tr>
+  {% for row in data.runs %}
+  <tr><td>{{ row.started_at.strftime("%Y-%m-%d %H:%M:%S") }}</td><td>{{ row.trigger }}</td><td>{{ row.files_loaded }}</td><td>{{ row.requests_loaded }}</td></tr>
+  {% endfor %}
+</table>
+
+<script>
+  const authors = {{ data.authors | tojson }};
+  new Chart(document.getElementById("authorChart"), {
+    type: "bar",
+    data: { labels: authors.map(a => a.author),
+            datasets: [{ label: "Words per sentence", data: authors.map(a => a.words_per_sentence) }] }
+  });
+  const words = {{ data.words | tojson }};
+  new Chart(document.getElementById("wordChart"), {
+    type: "bar",
+    data: { labels: words.map(w => w.word),
+            datasets: [{ label: "Times used", data: words.map(w => w.total) }] }
+  });
+</script>
+{% endblock %}
