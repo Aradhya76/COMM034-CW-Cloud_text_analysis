@@ -1,0 +1,7 @@
+[
+  {"name": "filename", "type": "STRING"},
+  {"name": "author", "type": "STRING"},
+  {"name": "list_name", "type": "STRING"},
+  {"name": "word", "type": "STRING"},
+  {"name": "frequency", "type": "INTEGER"}
+]

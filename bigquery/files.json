@@ -1,0 +1,11 @@
+[
+  {"name": "sha256", "type": "STRING"},
+  {"name": "filename", "type": "STRING"},
+  {"name": "author", "type": "STRING"},
+  {"name": "total_words", "type": "INTEGER"},
+  {"name": "sentence_count", "type": "INTEGER"},
+  {"name": "mean_sentence_length", "type": "FLOAT"},
+  {"name": "median_sentence_length", "type": "FLOAT"},
+  {"name": "stdev_sentence_length", "type": "FLOAT"},
+  {"name": "analysed_at", "type": "TIMESTAMP"}
+]

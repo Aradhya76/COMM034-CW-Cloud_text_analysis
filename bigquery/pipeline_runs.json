@@ -1,0 +1,6 @@
+[
+  {"name": "started_at", "type": "TIMESTAMP"},
+  {"name": "trigger", "type": "STRING"},
+  {"name": "files_loaded", "type": "INTEGER"},
+  {"name": "requests_loaded", "type": "INTEGER"}
+]

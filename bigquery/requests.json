@@ -1,0 +1,6 @@
+[
+  {"name": "filename", "type": "STRING"},
+  {"name": "cache_status", "type": "STRING"},
+  {"name": "server_ms", "type": "FLOAT"},
+  {"name": "requested_at", "type": "TIMESTAMP"}
+]
